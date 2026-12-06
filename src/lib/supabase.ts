@@ -27,14 +27,28 @@ export function getPortalUrl(): string {
 
 /**
  * Returns the main compazplay portal login URL.
- * Note: compazplay-portal's /auth/callback enforces sanitizeRedirectPath(next, "/")
- * allowing internal relative paths only (e.g., "/go/linux" or "/").
+ * compazplay-portal's /auth/callback allows internal relative paths and trusted
+ * https://*.compazplay.com URLs, so production subdomains return directly to the
+ * exact page after Google OAuth completes.
  */
 export function getPortalLoginUrl(): string {
   const portalUrl = getPortalUrl();
   const rawNext = (import.meta.env.VITE_PORTAL_NEXT_PATH as string | undefined)?.trim();
-  const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
-  return `${portalUrl}/login?next=${encodeURIComponent(safeNext)}`;
+
+  if (rawNext) {
+    if (
+      (rawNext.startsWith('/') && !rawNext.startsWith('//')) ||
+      /^https:\/\/([a-z0-9-]+\.)*compazplay\.com(\/|$)/i.test(rawNext)
+    ) {
+      return `${portalUrl}/login?next=${encodeURIComponent(rawNext)}`;
+    }
+  }
+
+  if (typeof window !== 'undefined' && isCompazplayProductionHost(window.location.hostname)) {
+    return `${portalUrl}/login?next=${encodeURIComponent(window.location.href)}`;
+  }
+
+  return `${portalUrl}/login?next=${encodeURIComponent('/')}`;
 }
 
 function resolveSupabaseEnv(): { url: string; key: string } | null {
