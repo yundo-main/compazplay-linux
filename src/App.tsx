@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   BookMarked,
   Compass,
+  LogOut,
   Menu,
   Moon,
   PanelRight,
+  ShieldCheck,
   Sun,
   Terminal,
   Wrench,
@@ -15,7 +18,9 @@ import { createInitialShellState } from './engine/state';
 import { executeLine } from './engine/shell';
 import { EditorSession, Mission, ShellState } from './engine/types';
 import { writeFileAt } from './engine/vfs';
+import { useCompazplayAuth } from './hooks/useCompazplayAuth';
 import { CompassLogo } from './components/CompassLogo';
+import { PortalSsoGate } from './components/PortalSsoGate';
 import { CurriculumSidebar } from './components/CurriculumSidebar';
 import { MissionGuide } from './components/MissionGuide';
 import { TerminalEntry, TerminalPane } from './components/TerminalPane';
@@ -38,6 +43,7 @@ function buildMissionState(mission: Mission): ShellState {
 }
 
 export function App() {
+  const auth = useCompazplayAuth();
   const [mode, setMode] = useState<AppMode>('lab');
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
@@ -59,6 +65,10 @@ export function App() {
     }
   }, [isDark]);
 
+  const progressStorageKey = auth.user
+    ? `${STORAGE_COMPLETED_KEY}_${auth.user.id}`
+    : STORAGE_COMPLETED_KEY;
+
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_COMPLETED_KEY);
@@ -68,6 +78,19 @@ export function App() {
     }
     return new Set();
   });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(progressStorageKey);
+      if (raw) {
+        setCompletedIds(new Set(JSON.parse(raw) as string[]));
+      } else if (auth.user) {
+        setCompletedIds(new Set());
+      }
+    } catch {
+      // ignore
+    }
+  }, [progressStorageKey, auth.user]);
 
   const [activeMissionId, setActiveMissionId] = useState<string>(() => {
     try {
@@ -104,11 +127,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(Array.from(completedIds)));
+      localStorage.setItem(progressStorageKey, JSON.stringify(Array.from(completedIds)));
     } catch {
       // ignore
     }
-  }, [completedIds]);
+  }, [completedIds, progressStorageKey]);
 
   useEffect(() => {
     try {
@@ -288,6 +311,20 @@ export function App() {
   const totalCount = ALL_MISSIONS.length;
   const progressPct = Math.round((completedCount / totalCount) * 100);
 
+  if (
+    auth.status === 'loading' ||
+    auth.status === 'unauthenticated' ||
+    auth.status === 'misconfigured'
+  ) {
+    return (
+      <PortalSsoGate
+        status={auth.status}
+        portalUrl={auth.portalUrl}
+        portalLoginUrl={auth.portalLoginUrl}
+      />
+    );
+  }
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--fg)]">
       {/* Top Portal Navigation Header (compazplay 80% shared bar) */}
@@ -307,7 +344,11 @@ export function App() {
               )}
             </button>
           )}
-          <div className="flex items-center gap-2.5">
+          <a
+            href={auth.portalUrl}
+            title="compazplay 메인 포털로 이동"
+            className="flex items-center gap-2.5 rounded-xl transition hover:opacity-85"
+          >
             <CompassLogo className="h-9 w-9 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
@@ -322,7 +363,7 @@ export function App() {
                 쉘리아 대륙 리눅스 기초 항로 · 10개 거점 {totalCount}단계 실습
               </div>
             </div>
-          </div>
+          </a>
         </div>
 
         {/* Mode Navigation Tabs */}
@@ -353,14 +394,14 @@ export function App() {
           })}
         </nav>
 
-        {/* Right Controls: Progress, Theme Toggle, Inspector Toggle */}
-        <div className="flex items-center gap-2.5">
-          <div className="hidden items-center gap-2.5 md:flex">
+        {/* Right Controls: Progress, SSO User Pill, Theme Toggle, Inspector Toggle */}
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2.5 lg:flex">
             <div className="text-right">
               <div className="font-mono text-xs font-semibold text-[var(--patina)] tabular-nums">
                 {completedCount} / {totalCount} 통과 ({progressPct}%)
               </div>
-              <div className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+              <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
                 <div
                   className="h-full rounded-full bg-[var(--patina)] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
@@ -368,6 +409,39 @@ export function App() {
               </div>
             </div>
           </div>
+
+          {auth.status === 'authenticated' && auth.user ? (
+            <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] py-1 pl-2 pr-1">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-[var(--patina)]"
+                strokeWidth={1.75}
+              />
+              <span
+                title={auth.user.email}
+                className="hidden max-w-[110px] truncate text-xs font-medium text-[var(--fg)] sm:inline"
+              >
+                {auth.user.displayName}
+              </span>
+              <button
+                type="button"
+                onClick={auth.signOut}
+                title="compazplay 통합 로그아웃"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--fg-muted)] transition hover:bg-[var(--surface-subtle)] hover:text-[var(--danger)]"
+                aria-label="로그아웃"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          ) : (
+            <a
+              href={auth.portalLoginUrl}
+              title="compazplay.com 포털 Google 인증 연결"
+              className="hidden items-center gap-1 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-muted)] transition hover:border-[var(--primary)] hover:text-[var(--primary)] sm:inline-flex"
+            >
+              <span>포털</span>
+              <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+            </a>
+          )}
 
           <button
             type="button"

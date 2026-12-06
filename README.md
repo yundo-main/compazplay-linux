@@ -23,6 +23,7 @@
 ## 시작하기
 
 ```bash
+cp .env.example .env.local
 npm install
 npm run dev
 ```
@@ -32,3 +33,14 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## `linux.compazplay.com` 통합 Google SSO 설정 (Vercel)
+
+이 사이트는 별도의 로그인 화면 없이 메인 포털(`https://compazplay.com`)의 Google 인증 세션(`.compazplay.com` 공용 쿠키)을 `@supabase/ssr` `createBrowserClient`로 자동 연동합니다.
+
+- **Vercel 환경변수 (`Production`)**:
+  - `VITE_SUPABASE_URL`: `https://sqyamqlvrhignebhtazb.supabase.co`
+  - `VITE_SUPABASE_ANON_KEY`: `compazplay-portal`과 동일한 Supabase Anon/Publishable 키
+  - `VITE_PORTAL_URL`: `https://compazplay.com`
+  - `VITE_PORTAL_NEXT_PATH`: `/go/linux` *(포털 관리자 콘솔에서 `slug = linux` 등록 시 로그인 후 자동 복귀)*
+- **로컬 개발(`localhost`) 및 `*.vercel.app` 프리뷰**: 브라우저 PSL 제약으로 `.compazplay.com` 쿠키 공유가 불가하므로 자동으로 로컬 체험 모드로 동작합니다.

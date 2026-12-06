@@ -399,7 +399,7 @@ export function createBaseLinuxFS(): DirNode {
       ),
       'os-release': makeFile(
         'os-release',
-        'PRETTY_NAME="Shellia Linux 24.04 LTS (compazplay)"\nNAME="Shellia Linux"\nVERSION_ID="24.04"\nID=ubuntu\nHOME_URL="https://compazplay.com"\n',
+        'PRETTY_NAME="Shellia Linux 24.04 LTS (compazplay)"\nNAME="Shellia Linux"\nVERSION_ID="24.04"\nID=ubuntu\nHOME_URL="https://linux.compazplay.com"\n',
         0o644,
         'root',
         'root',
