@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@source "../src";
+
+:root {
+  /* compazplay Light Mode — 고지도 양피지 (Warm Parchment) */
+  --bg: #f5efe3;
+  --bg-glow: rgba(154, 107, 47, 0.08);
+  --surface: #fbf8f1;
+  --surface-subtle: #ede4d3;
+  --border: #d9cbb3;
+  --border-strong: #c2ae8c;
+  --fg: #231911;
+  --fg-muted: #695744;
+  --primary: #9a6b2f;
+  --primary-hover: #7f5623;
+  --primary-fg: #fbf8f1;
+  --patina: #2d6a5e;
+  --success: #2d6a5e;
+  --danger: #a63d33;
+  --grid-line: rgba(154, 107, 47, 0.08);
+
+  /* Cartographer's Brass Console (Terminal Surface) */
+  --terminal-bg: #1b1510;
+  --terminal-header: #241c15;
+  --terminal-border: #3d3024;
+  --terminal-fg: #f4ebdc;
+  --terminal-muted: #a69279;
+  --terminal-prompt: #d8a75c;
+  --terminal-path: #68b8a7;
+  --terminal-error: #e07a6f;
+  --terminal-chip-bg: #2a2119;
+
+  --font-display: "Iowan Old Style", "Gowun Batang", "AppleMyungjo", Georgia, serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark {
+  /* compazplay Dark Mode — 캔들릿 지도실 (Candlelit Study) */
+  --bg: #15100c;
+  --bg-glow: rgba(209, 159, 84, 0.09);
+  --surface: #1e1712;
+  --surface-subtle: #282019;
+  --border: #3a2e23;
+  --border-strong: #534231;
+  --fg: #f4ebdc;
+  --fg-muted: #b09d85;
+  --primary: #d19f54;
+  --primary-hover: #e0b26d;
+  --primary-fg: #18110c;
+  --patina: #57a998;
+  --success: #57a998;
+  --danger: #d96b5f;
+  --grid-line: rgba(209, 159, 84, 0.06);
+
+  --terminal-bg: #120d09;
+  --terminal-header: #1a130e;
+  --terminal-border: #3a2e23;
+  --terminal-fg: #f4ebdc;
+  --terminal-muted: #a8957c;
+  --terminal-prompt: #d8a75c;
+  --terminal-path: #68b8a7;
+  --terminal-error: #e07a6f;
+  --terminal-chip-bg: #241c15;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-glow), transparent 70%);
+    color: var(--fg);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 26%, transparent);
+    color: var(--fg);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.cartographic-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Warm sepia subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--border-strong) 65%, transparent);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
