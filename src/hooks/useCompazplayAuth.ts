@@ -80,6 +80,11 @@ export function useCompazplayAuth(): CompazplayAuthState {
         const { data, error } = await client.auth.getUser();
         if (cancelled) return;
         if (!error && data.user) {
+          try {
+            window.sessionStorage.removeItem('cp_linux_sso_redirect_ts');
+          } catch {
+            // ignore storage errors
+          }
           setUser(mapSupabaseUser(data.user));
           setStatus('authenticated');
         } else {

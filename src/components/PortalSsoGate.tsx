@@ -9,18 +9,39 @@ interface PortalSsoGateProps {
   portalLoginUrl: string;
 }
 
+const SSO_REDIRECT_GUARD_KEY = 'cp_linux_sso_redirect_ts';
+
 export const PortalSsoGate: React.FC<PortalSsoGateProps> = ({
   status,
   portalUrl,
   portalLoginUrl,
 }) => {
+  const recentlyRedirected = (() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const lastTs = Number(window.sessionStorage.getItem(SSO_REDIRECT_GUARD_KEY) || '0');
+      return Date.now() - lastTs < 12000;
+    } catch {
+      return false;
+    }
+  })();
+
+  const manualLoginUrl = portalLoginUrl.includes('reauth=1')
+    ? portalLoginUrl
+    : `${portalLoginUrl}${portalLoginUrl.includes('?') ? '&' : '?'}reauth=1`;
+
   useEffect(() => {
-    if (status !== 'unauthenticated') return;
+    if (status !== 'unauthenticated' || recentlyRedirected) return;
+    try {
+      window.sessionStorage.setItem(SSO_REDIRECT_GUARD_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
     const timer = window.setTimeout(() => {
       window.location.replace(portalLoginUrl);
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [status, portalLoginUrl]);
+  }, [status, portalLoginUrl, recentlyRedirected]);
 
   return (
     <div className="cartographic-grid flex min-h-screen items-center justify-center bg-[var(--bg)] p-6 text-[var(--fg)]">
@@ -61,7 +82,7 @@ export const PortalSsoGate: React.FC<PortalSsoGateProps> = ({
             </p>
             <div className="mt-6 flex flex-col gap-2">
               <a
-                href={portalLoginUrl}
+                href={recentlyRedirected ? manualLoginUrl : portalLoginUrl}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-[var(--primary-fg)] transition hover:bg-[var(--primary-hover)]"
               >
                 compazplay 포털에서 Google 로그인하기

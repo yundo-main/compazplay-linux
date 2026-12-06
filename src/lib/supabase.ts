@@ -2,7 +2,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const DEFAULT_SUPABASE_URL = 'https://sqyamqlvrhignebhtazb.supabase.co';
-export const DEFAULT_PORTAL_URL = 'https://compazplay.com';
+export const DEFAULT_PORTAL_URL = 'https://www.compazplay.com';
 
 export function resolveCookieDomain(hostname: string): string | undefined {
   const host = hostname.toLowerCase();
@@ -31,24 +31,25 @@ export function getPortalUrl(): string {
  * https://*.compazplay.com URLs, so production subdomains return directly to the
  * exact page after Google OAuth completes.
  */
-export function getPortalLoginUrl(): string {
+export function getPortalLoginUrl(forceReauth = false): string {
   const portalUrl = getPortalUrl();
   const rawNext = (import.meta.env.VITE_PORTAL_NEXT_PATH as string | undefined)?.trim();
+  const reauthParam = forceReauth ? '&reauth=1' : '';
 
   if (rawNext) {
     if (
       (rawNext.startsWith('/') && !rawNext.startsWith('//')) ||
       /^https:\/\/([a-z0-9-]+\.)*compazplay\.com(\/|$)/i.test(rawNext)
     ) {
-      return `${portalUrl}/login?next=${encodeURIComponent(rawNext)}`;
+      return `${portalUrl}/login?next=${encodeURIComponent(rawNext)}${reauthParam}`;
     }
   }
 
   if (typeof window !== 'undefined' && isCompazplayProductionHost(window.location.hostname)) {
-    return `${portalUrl}/login?next=${encodeURIComponent(window.location.href)}`;
+    return `${portalUrl}/login?next=${encodeURIComponent(window.location.href)}${reauthParam}`;
   }
 
-  return `${portalUrl}/login?next=${encodeURIComponent('/')}`;
+  return `${portalUrl}/login?next=${encodeURIComponent('/')}${reauthParam}`;
 }
 
 function resolveSupabaseEnv(): { url: string; key: string } | null {
